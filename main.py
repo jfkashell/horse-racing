@@ -3,8 +3,10 @@ import argparse
 from datetime import date, time
 
 from races.cli import CLIApp
+from races.exceptions import RacingError
 from races.factory import get_factory
-from races.hooks import HookManager
+from races.hooks import HookManager, logging_hook
+from races.logger import setup_logging
 from races.models import Horse, Jockey, Owner, Race, Result
 from races.service import RacingService
 
@@ -35,11 +37,14 @@ def main() -> None:
     parser.add_argument("--demo", action="store_true", help="заполнить пустую базу демо-данными")
     args = parser.parse_args()
 
+    log_path = setup_logging()
     hooks = HookManager()
+    hooks.subscribe(RacingError, logging_hook)
 
     service = RacingService(get_factory(args.storage, args.db), hooks)
     if args.demo:
         load_demo(service)
+    print(f"Лог пишется в {log_path}")
     CLIApp(service).run()
 
 
