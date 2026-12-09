@@ -1,0 +1,38 @@
+# Два сервиса: СУБД PostgreSQL (db) и наше приложение (app).
+# Запуск:  docker compose up -d db   →   docker compose run --rm app
+services:
+  db:
+    image: postgres:16-alpine            # официальный образ PostgreSQL с Docker Hub
+    container_name: races-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-races}
+      POSTGRES_USER: ${POSTGRES_USER:-races}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-races_secret}
+    volumes:
+      - pgdata:/var/lib/postgresql/data  # файлы БД живут в томе и переживают перезапуск
+    healthcheck:                         # «здорова», когда принимает подключения
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-races} -d ${POSTGRES_DB:-races}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .                             # собрать образ из Dockerfile в корне проекта
+    image: horse-racing:latest
+    container_name: races-app
+    depends_on:
+      db:
+        condition: service_healthy       # стартовать только после готовности БД
+    environment:
+      STORAGE: postgres
+      # db — имя сервиса: внутри общей сети compose оно работает как адрес хоста
+      DATABASE_URL: postgresql://${POSTGRES_USER:-races}:${POSTGRES_PASSWORD:-races_secret}@db:5432/${POSTGRES_DB:-races}
+      LOG_DIR: /app/logs
+    volumes:
+      - ./logs:/app/logs                 # логи приложения видны на ВМ в папке logs/
+    stdin_open: true                     # консольному меню нужен ввод с клавиатуры
+    tty: true
+
+volumes:
+  pgdata:

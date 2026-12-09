@@ -1,0 +1,2 @@
+# Нужен только для режима PostgreSQL (Docker, ЛР3). Режимы sqlite и memory работают без зависимостей.
+psycopg2-binary==2.9.10
