@@ -116,6 +116,31 @@ python main.py             # обычный запуск
 
 Форматы ввода: дата `ДД.ММ.ГГГГ`, время начала `ЧЧ:ММ`, время в заезде `м:сс.сс` (например, `1:58.40`).
 
+## Запуск в Docker (ЛР3)
+
+Для работы в контейнерах добавлено хранилище PostgreSQL (`--storage postgres`):
+новая фабрика `PostgresRepositoryFactory` и репозитории `postgres_repo.py`.
+Сервис и меню при этом не менялись — это и есть смысл абстрактной фабрики.
+
+```bash
+# только приложение (SQLite внутри контейнера)
+docker build -t horse-racing .
+docker run -it --rm horse-racing
+
+# приложение + PostgreSQL
+cp .env.example .env          # пароли к БД; файл .env не попадает в git
+docker compose up -d db       # СУБД в фоне, файлы БД — в томе pgdata
+docker compose run --rm app   # консольное меню, работает с PostgreSQL
+docker compose down           # остановить (без -v данные сохраняются)
+```
+
+| Файл | Назначение |
+|---|---|
+| `Dockerfile` | образ на `python:3.12-slim`; при сборке прогоняются тесты |
+| `docker-compose.yaml` | сервисы `db` (postgres:16-alpine) и `app`, том `pgdata`, логи в `./logs` |
+| `.env.example` | пример переменных с паролем к БД |
+| `requirements.txt` | `psycopg2-binary` — драйвер PostgreSQL (нужен только для Docker) |
+
 ## Тесты
 
 ```bash

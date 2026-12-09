@@ -1,0 +1,13 @@
+# Что не копировать в образ
+.git
+.gitignore
+__pycache__/
+*.pyc
+venv/
+.venv/
+*.db
+logs/
+data/
+.env
+.idea/
+.vscode/
