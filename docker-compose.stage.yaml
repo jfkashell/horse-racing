@@ -1,0 +1,39 @@
+# Развёртывание на stage-сервере: приложение берётся готовым образом из Docker Hub
+# (его собирает и отправляет TeamCity для ветки dev), рядом — СУБД PostgreSQL.
+# Обновление: docker compose -f docker-compose.stage.yaml pull && ... up -d
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: races-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-races}
+      POSTGRES_USER: ${POSTGRES_USER:-races}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-races_secret}
+    volumes:
+      - pgdata:/var/lib/postgresql/data  # данные БД переживают обновление приложения
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-races} -d ${POSTGRES_DB:-races}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    image: mikhailpankow/horse-racing:dev  # образ ветки dev из Docker Hub, без сборки на сервере
+    pull_policy: always                    # при каждом развёртывании брать свежую версию
+    container_name: races-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      STORAGE: postgres
+      DATABASE_URL: postgresql://${POSTGRES_USER:-races}:${POSTGRES_PASSWORD:-races_secret}@db:5432/${POSTGRES_DB:-races}
+      LOG_DIR: /app/logs
+    volumes:
+      - ./logs:/app/logs
+    stdin_open: true                       # консольное меню ждёт ввода: подключиться — docker attach races-app
+    tty: true
+
+volumes:
+  pgdata:
