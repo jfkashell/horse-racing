@@ -1,5 +1,10 @@
-"""Точка входа: python main.py [--storage sqlite|memory] [--db races.db] [--demo]"""
+"""Точка входа: python main.py [--storage sqlite|memory|postgres] [--db races.db] [--demo]
+
+Параметры можно задать и переменными окружения (так их передаёт docker-compose):
+STORAGE, DB_PATH, DATABASE_URL, LOG_DIR.
+"""
 import argparse
+import os
 from datetime import date, time
 
 from races.cli import CLIApp
@@ -32,19 +37,22 @@ def load_demo(service: RacingService) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Информационная система клуба любителей скачек")
-    parser.add_argument("--storage", choices=["sqlite", "memory"], default="sqlite")
-    parser.add_argument("--db", default="races.db", help="путь к файлу SQLite")
+    parser.add_argument("--storage", choices=["sqlite", "memory", "postgres"],
+                        default=os.getenv("STORAGE", "sqlite"))
+    parser.add_argument("--db", default=os.getenv("DB_PATH", "races.db"), help="путь к файлу SQLite")
+    parser.add_argument("--dsn", default=os.getenv("DATABASE_URL", ""),
+                        help="строка подключения к PostgreSQL")
     parser.add_argument("--demo", action="store_true", help="заполнить пустую базу демо-данными")
     args = parser.parse_args()
 
-    log_path = setup_logging()
+    log_path = setup_logging(os.getenv("LOG_DIR", "logs"))
     hooks = HookManager()
     hooks.subscribe(RacingError, logging_hook)
 
-    service = RacingService(get_factory(args.storage, args.db), hooks)
+    service = RacingService(get_factory(args.storage, args.db, args.dsn), hooks)
     if args.demo:
         load_demo(service)
-    print(f"Лог пишется в {log_path}")
+    print(f"Хранилище: {args.storage}. Лог пишется в {log_path}")
     CLIApp(service).run()
 
 
