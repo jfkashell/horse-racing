@@ -210,8 +210,21 @@ class AddOwnerCommand(Command):
         self.io.output(f"Владелец добавлен, id={saved.id}")
 
 
+class TopJockeysCommand(Command):
+    title = "Рейтинг жокеев (топ)"
+
+    def execute(self) -> None:
+        limit = self.io.ask_int("Сколько жокеев показать", 5)
+        jockeys = self.service.top_jockeys(limit)
+        if not jockeys:
+            self.io.output("Жокеев пока нет.")
+        for place, j in enumerate(jockeys, 1):
+            self.io.output(f"{place}. {j.name} — рейтинг {j.rating:g}")
+
+
 ALL_COMMANDS = [
     RaceCardsCommand, AddRaceCommand, AddJockeyCommand, AddHorseCommand, AddResultsCommand,
     JockeyRacesCommand, HorseRacesCommand,
     ListHorsesCommand, ListJockeysCommand, ListOwnersCommand, AddOwnerCommand,
+    TopJockeysCommand,
 ]
