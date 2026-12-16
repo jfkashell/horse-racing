@@ -10,6 +10,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-races}
       POSTGRES_USER: ${POSTGRES_USER:-races}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-races_secret}
+    ports:
+      - "5432:5432"                      # доступ для Liquibase с агента TeamCity (сверка и миграция схемы)
     volumes:
       - pgdata:/var/lib/postgresql/data  # данные БД переживают обновление приложения
     healthcheck:
