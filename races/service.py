@@ -113,7 +113,7 @@ class RacingService:
         """Рейтинг жокеев: лучшие по рейтингу, при равенстве — по имени."""
         if limit < 1:
             raise ValidationError("Размер рейтинга должен быть положительным числом")
-        ranked = sorted(self.jockeys.list(), key=lambda j: (-j.rating, j.name))
+        ranked = sorted(self.jockeys.list(), key=lambda j: (j.rating, j.name))  # ОШИБКА: по возрастанию
         return ranked[:limit]
 
     def list_races(self) -> List[Race]:
