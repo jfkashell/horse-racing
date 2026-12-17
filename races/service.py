@@ -9,7 +9,7 @@ import logging
 from datetime import datetime
 from typing import Callable, List, Optional
 
-from .exceptions import DuplicateError, NotFoundError, RacingError, ResultsError
+from .exceptions import DuplicateError, NotFoundError, RacingError, ResultsError, ValidationError
 from .factory import RepositoryFactory
 from .hooks import HookManager
 from .models import Horse, Jockey, Owner, Race, RaceCard, Result, ResultRow
@@ -108,6 +108,13 @@ class RacingService:
 
     def list_jockeys(self) -> List[Jockey]:
         return self.jockeys.list()
+
+    def top_jockeys(self, limit: int = 5) -> List[Jockey]:
+        """Рейтинг жокеев: лучшие по рейтингу, при равенстве — по имени."""
+        if limit < 1:
+            raise ValidationError("Размер рейтинга должен быть положительным числом")
+        ranked = sorted(self.jockeys.list(), key=lambda j: (-j.rating, j.name))
+        return ranked[:limit]
 
     def list_races(self) -> List[Race]:
         return self.races.list()

@@ -71,6 +71,11 @@ class CLITest(unittest.TestCase):
     def test_eof_ends_program_quietly(self):
         self.app([]).run()  # ввод сразу закончился — программа должна просто завершиться
 
+    def test_top_jockeys_via_menu(self):
+        self.seed()
+        self.app(["1"]).run_once("12")
+        self.assertIn("1. Смирнов — рейтинг 91", self.io.printed)
+
 
 if __name__ == "__main__":
     unittest.main()

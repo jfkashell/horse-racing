@@ -43,6 +43,15 @@ class RacingServiceTest(unittest.TestCase):
         self.assertEqual([h.name for h in self.service.list_horses()], ["Буран", "Гром"])
         self.assertEqual(len(self.service.list_jockeys()), 2)
 
+    def test_top_jockeys_sorted_by_rating(self):
+        self.service.add_jockey(make_jockey(name="Петров", rating=97.5))
+        top = self.service.top_jockeys(2)
+        self.assertEqual([j.name for j in top], ["Петров", "Смирнов"])  # 97.5, затем 91 (по имени)
+
+    def test_top_jockeys_limit_must_be_positive(self):
+        with self.assertRaises(ValidationError):
+            self.service.top_jockeys(0)
+
     def test_horse_name_must_be_unique(self):
         with self.assertRaises(DuplicateError):
             self.service.add_horse(make_horse(name="Буран", owner_id=self.owner.id))

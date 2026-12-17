@@ -56,5 +56,22 @@ class PostgresTest(unittest.TestCase):
         self.assertEqual(len(self.service.jockey_races(self.j1.id)), 1)
 
 
+    def test_top_jockeys_from_database(self):
+        self.service.add_jockey(make_jockey(name="Петров", rating=97.5))
+        top = self.service.top_jockeys(2)
+        self.assertEqual([j.name for j in top], ["Петров", "Смирнов"])
+
+    def test_horse_history(self):
+        self.service.add_results(self.race.id, [Result(self.h1.id, self.j1.id, 1, 118.4),
+                                                Result(self.h2.id, self.j2.id, 2, 119.1)])
+        rows = self.service.horse_races(self.h2.id)
+        self.assertEqual([(r.place, r.jockey) for r in rows], [(2, "Смирнов")])
+
+    def test_data_visible_to_new_connection(self):
+        from races.factory import PostgresRepositoryFactory
+        other = RacingService(PostgresRepositoryFactory(DSN), clock=lambda: NOW)
+        self.assertEqual(sorted(h.name for h in other.list_horses()), ["Буран", "Гром"])
+        self.assertEqual(len(other.list_owners()), 1)
+
 if __name__ == "__main__":
     unittest.main()
