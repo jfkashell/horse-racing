@@ -1,0 +1,41 @@
+# Развёртывание на prod-сервере: образ ветки master (тег latest) из Docker Hub, рядом — СУБД PostgreSQL.
+# Схема БД обновляется Liquibase из конвейера TeamCity «Deploy to prod».
+# Обновление: docker compose -f docker-compose.prod.yaml up -d
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: races-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-races}
+      POSTGRES_USER: ${POSTGRES_USER:-races}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-races_secret}
+    ports:
+      - "5432:5432"                      # доступ для Liquibase с агента TeamCity (сверка и миграция схемы)
+    volumes:
+      - pgdata:/var/lib/postgresql/data  # данные БД переживают обновление приложения
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-races} -d ${POSTGRES_DB:-races}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    image: mikhailpankow/horse-racing:latest  # образ ветки master из Docker Hub, без сборки на сервере
+    pull_policy: always                    # при каждом развёртывании брать свежую версию
+    container_name: races-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      STORAGE: postgres
+      DATABASE_URL: postgresql://${POSTGRES_USER:-races}:${POSTGRES_PASSWORD:-races_secret}@db:5432/${POSTGRES_DB:-races}
+      LOG_DIR: /app/logs
+    volumes:
+      - ./logs:/app/logs
+    stdin_open: true                       # консольное меню ждёт ввода: подключиться — docker attach races-app
+    tty: true
+
+volumes:
+  pgdata:

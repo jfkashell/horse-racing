@@ -1,0 +1,7 @@
+# Актуальная схема БД «Скачки» в формате Liquibase.
+# Каждое изменение схемы — отдельный файл NNN-описание.sql, подключаемый ниже.
+# Применяется конвейером TeamCity: TEST -> сверка -> STAGE (ветка dev), TEST -> сверка -> PROD (ветка master).
+databaseChangeLog:
+  - include:
+      file: 001-initial-schema.sql
+      relativeToChangelogFile: true
